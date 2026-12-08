@@ -1,73 +1,67 @@
-# React + TypeScript + Vite
+# DevTech Landing
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Landing page for **DevTech**, a software development and IT support business. It presents the services, the support model (remote and on-site) and a contact form that sends leads to Supabase.
 
-Currently, two official plugins are available:
+**Live demo:** [https://danilodg.github.io/devtech-landing/](https://danilodg.github.io/devtech-landing/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Sections for software solutions (full stack, data and automation, UI engineering), IT services, support formats and contact
+- Portuguese and English copy, chosen from the browser language and saved in `localStorage`
+- Dark, light and system theme modes
+- Contact form that posts to a Supabase Edge Function (`contact-lead`), with FormSubmit as a fallback
+- UI built with [Auralith UI](https://github.com/danilodg/auralith-ui) components (`GlassPanel`, `Card`, `Input`, `Textarea`, `SiteBackground`, ...)
+- Automatic deploy to GitHub Pages on every push to `main`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Stack
 
-## Expanding the ESLint configuration
+- React 19 + TypeScript
+- Vite
+- Tailwind CSS v4
+- [auralith-ui](https://www.npmjs.com/package/auralith-ui)
+- lucide-react icons
+- Supabase (Edge Function + `contact_leads` table)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Run locally
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env   # fill in the values you need
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Other scripts:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+npm run build     # type-check and production build
+npm run preview   # preview the production build
+npm run lint      # ESLint
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Environment variables
+
+All variables are optional for local development; the contact form needs at least the Supabase pair or a contact e-mail/FormSubmit token to send messages.
+
+| Variable | Purpose |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key |
+| `VITE_SUPABASE_CONTACT_FUNCTION` | Edge Function name (default `contact-lead`) |
+| `VITE_CONTACT_EMAIL` | E-mail used by the FormSubmit fallback |
+| `VITE_FORMSUBMIT_TOKEN` | FormSubmit token (alternative to the e-mail) |
+
+The Supabase table, policy and Edge Function are described in [SUPABASE_CONTACT_SETUP.md](./SUPABASE_CONTACT_SETUP.md).
+
+## Deploy
+
+The workflow in `.github/workflows/deploy-pages.yml` builds the site with the repository name as the Vite base path and publishes it to GitHub Pages. The `VITE_*` values come from repository secrets.
+
+## Project structure
+
+```text
+src/
+  App.tsx                 # page sections, PT/EN copy, theme and contact logic
+  components/SiteHeader.tsx
+  main.tsx                # entry point, imports auralith-ui styles
+  index.css
 ```
