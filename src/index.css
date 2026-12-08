@@ -141,6 +141,19 @@
 .glow-cta {
   display: inline-flex;
   border-radius: 14px;
+  transition: translate 0.2s ease;
+}
+
+/* O anel pertence ao wrapper: o filho nao se move sozinho,
+   quem sobe no hover e o wrapper inteiro (botao + anel juntos). */
+.glow-border > *,
+.glow-border > *:hover {
+  translate: none !important;
+}
+
+.glow-cta:hover,
+.glow-cta:focus-within {
+  translate: 0 -2px;
 }
 
 .glow-cta::before {
@@ -266,6 +279,13 @@
   .btn-shine::after,
   .spotlight::before {
     display: none;
+  }
+
+  .glow-cta,
+  .glow-cta:hover,
+  .glow-cta:focus-within {
+    translate: none;
+    transition: none;
   }
 
   .spinner {

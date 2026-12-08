@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { Languages, Monitor, MoonStar, SunMedium } from 'lucide-react'
+import { Monitor, MoonStar, SunMedium } from 'lucide-react'
 
 type Theme = 'dark' | 'light'
 type ThemeMode = Theme | 'system'
@@ -27,8 +27,8 @@ type SiteHeaderProps = {
 }
 
 const ui = {
-  pt: { nav: 'Navegação principal', system: 'Tema do sistema', light: 'Tema claro', dark: 'Tema escuro', language: 'English version', languageShort: 'EN' },
-  en: { nav: 'Main navigation', system: 'System theme', light: 'Light theme', dark: 'Dark theme', language: 'Versão em português', languageShort: 'PT' },
+  pt: { nav: 'Navegação principal', languageLabel: 'Idioma', themeLabels: { system: 'Sistema', light: 'Claro', dark: 'Escuro' } },
+  en: { nav: 'Main navigation', languageLabel: 'Language', themeLabels: { system: 'System', light: 'Light', dark: 'Dark' } },
 } as const
 
 function getEffectiveTheme(themeMode: ThemeMode): Theme {
@@ -52,6 +52,48 @@ function ThemeIcon({ themeMode, className = 'h-5 w-5' }: { themeMode: ThemeMode;
   if (themeMode === 'system') return <Monitor className={className} strokeWidth={1.8} />
   if (getEffectiveTheme(themeMode) === 'dark') return <MoonStar className={className} strokeWidth={1.8} />
   return <SunMedium className={className} strokeWidth={1.8} />
+}
+
+function LanguageSelect({ compact = false, label, language, onSelectLanguage }: { compact?: boolean; label: string; language: Language; onSelectLanguage: (language: Language) => void }) {
+  return (
+    <div
+      className={[
+        'inline-flex items-center gap-2 rounded-[20px] border border-[color:var(--nav-border)] bg-[var(--nav-bg)] text-[color:var(--text-main)] shadow-[0_18px_46px_rgba(0,0,0,0.16)] backdrop-blur-md',
+        compact ? 'h-11 px-1.5' : 'h-14 px-3',
+      ].join(' ')}
+      role="group"
+      aria-label={label}
+    >
+      {compact ? null : (
+        <span className="pl-1 text-[0.68rem] font-medium uppercase tracking-[0.16em] text-[color:var(--text-muted)]">{label}</span>
+      )}
+
+      <div className="relative grid grid-cols-2 items-center rounded-[16px] border border-[color:var(--card-border)] bg-[rgba(127,140,170,0.08)] p-1">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.125rem)] rounded-[12px] bg-[linear-gradient(135deg,var(--accent-start),var(--accent-mid)_55%,var(--accent-end))] shadow-[0_0_18px_var(--accent-shadow)] transition-transform duration-300 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateX(${language === 'pt' ? '0%' : '100%'})` }}
+        />
+        {(['pt', 'en'] as const).map((option) => {
+          const active = language === option
+          return (
+            <button
+              aria-pressed={active}
+              className={[
+                'relative z-10 inline-flex h-8 min-w-11 items-center justify-center rounded-[12px] px-3 text-[0.68rem] font-semibold uppercase tracking-[0.16em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-line)]/55',
+                active ? 'text-white' : 'text-[color:var(--text-soft)] hover:text-[color:var(--text-main)]',
+              ].join(' ')}
+              key={option}
+              onClick={() => onSelectLanguage(option)}
+              type="button"
+            >
+              {option.toUpperCase()}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 function DesktopRailButton({
@@ -114,8 +156,22 @@ export function SiteHeader({
   const [expandedItem, setExpandedItem] = useState<string | null>(null)
   const t = ui[language]
   const nextThemeMode = getNextThemeMode(themeMode)
-  const themeLabel = t[themeMode]
-  const otherLanguage: Language = language === 'pt' ? 'en' : 'pt'
+  const themeLabel = t.themeLabels[themeMode]
+  const themeLockRef = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (themeLockRef.current !== null) window.clearTimeout(themeLockRef.current)
+  }, [])
+
+  // Igual ao portfolio: o botao de tema fica aberto um instante depois do clique
+  function keepThemeButtonExpanded() {
+    setExpandedItem('theme')
+    if (themeLockRef.current !== null) window.clearTimeout(themeLockRef.current)
+    themeLockRef.current = window.setTimeout(() => {
+      themeLockRef.current = null
+      setExpandedItem((current) => (current === 'theme' ? null : current))
+    }, 520)
+  }
 
   const expand = (id: string) => () => setExpandedItem(id)
   const collapse = (id: string) => () => setExpandedItem((current) => (current === id ? null : current))
@@ -163,58 +219,50 @@ export function SiteHeader({
             ))}
           </nav>
 
-          <div className="flex flex-col gap-3">
-            <DesktopRailButton
-              ariaLabel={t.language}
-              expanded={expandedItem === 'language'}
-              icon={<Languages className="h-5 w-5" strokeWidth={1.8} />}
-              isActive={false}
-              label={t.language}
-              onClick={() => onSelectLanguage(otherLanguage)}
-              onCollapse={collapse('language')}
-              onExpand={expand('language')}
-            />
-            <DesktopRailButton
-              ariaLabel={themeLabel}
-              expanded={expandedItem === 'theme'}
-              icon={<ThemeIcon themeMode={themeMode} />}
-              isActive
-              label={themeLabel}
-              onClick={() => onSelectTheme(nextThemeMode)}
-              onCollapse={collapse('theme')}
-              onExpand={expand('theme')}
-            />
-          </div>
+          <DesktopRailButton
+            ariaLabel={themeLabel}
+            expanded={expandedItem === 'theme'}
+            icon={<ThemeIcon themeMode={themeMode} />}
+            isActive
+            label={themeLabel}
+            onClick={() => {
+              keepThemeButtonExpanded()
+              onSelectTheme(nextThemeMode)
+            }}
+            onCollapse={() => {
+              if (themeLockRef.current === null) collapse('theme')()
+            }}
+            onExpand={expand('theme')}
+          />
+        </div>
+
+        <div className="fixed bottom-8 right-6 z-30">
+          <LanguageSelect label={t.languageLabel} language={language} onSelectLanguage={onSelectLanguage} />
         </div>
       </header>
 
-      {/* Mobile/tablet: barra superior com marca, idioma e tema */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[980px] items-center justify-between gap-3 px-4 pt-4 sm:px-6 lg:hidden">
-        <a className="flex items-center gap-2 text-[color:var(--text-main)]" href="#home" onClick={() => onNavigate('#home')}>
-          <BrandMark sizeClass="h-10 w-10" />
-          <span className="leading-tight">
-            <strong className="block text-[0.95rem] font-semibold">{brandName}</strong>
-            <span className="block text-[0.62rem] uppercase tracking-[0.14em] text-[color:var(--text-muted)]">{brandRole}</span>
-          </span>
-        </a>
-        <div className="flex items-center gap-2">
-          <button
-            aria-label={t.language}
-            className="inline-flex h-10 items-center gap-1.5 rounded-[14px] border border-[color:var(--nav-border)] bg-[var(--nav-bg)] px-3 text-xs font-semibold text-[color:var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-line)]/55"
-            onClick={() => onSelectLanguage(otherLanguage)}
-            type="button"
-          >
-            <Languages size={14} /> {t.languageShort}
-          </button>
-          <button
-            aria-label={themeLabel}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[14px] border border-[color:var(--nav-border)] bg-[var(--nav-bg)] text-[color:var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-line)]/55"
-            onClick={() => onSelectTheme(nextThemeMode)}
-            title={themeLabel}
-            type="button"
-          >
-            <ThemeIcon className="h-[18px] w-[18px]" themeMode={themeMode} />
-          </button>
+      {/* Mobile/tablet: barra superior fixa com marca, idioma e tema (mesmo padrão do portfólio) */}
+      <div className="pointer-events-none fixed left-1/2 top-3 z-30 w-[calc(100%-1.5rem)] max-w-[980px] -translate-x-1/2 lg:hidden">
+        <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-[26px] border border-[color:var(--nav-border)] bg-[var(--nav-bg)] px-3 py-2.5 shadow-[0_18px_46px_rgba(0,0,0,0.16)] backdrop-blur-md sm:px-4">
+          <a className="inline-flex min-w-0 flex-1 items-center gap-2.5 text-[color:var(--text-main)]" href="#home" onClick={() => onNavigate('#home')}>
+            <BrandMark sizeClass="h-10 w-10 shrink-0" />
+            <span className="min-w-0 pr-1 leading-tight">
+              <strong className="block text-sm font-semibold">{brandName}</strong>
+              <span className="block truncate text-[0.62rem] uppercase tracking-[0.14em] text-[color:var(--text-muted)]">{brandRole}</span>
+            </span>
+          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageSelect compact label={t.languageLabel} language={language} onSelectLanguage={onSelectLanguage} />
+            <button
+              aria-label={themeLabel}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[color:var(--nav-border)] bg-[linear-gradient(135deg,var(--accent-start),var(--accent-mid)_55%,var(--accent-end))] text-white shadow-[0_0_22px_var(--accent-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-line)]/55"
+              onClick={() => onSelectTheme(nextThemeMode)}
+              title={themeLabel}
+              type="button"
+            >
+              <ThemeIcon themeMode={themeMode} />
+            </button>
+          </div>
         </div>
       </div>
 

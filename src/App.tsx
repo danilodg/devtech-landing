@@ -4,6 +4,8 @@ import { AlertCircle, AppWindow, ArrowRight, Bot, Building2, CheckCircle2, Clock
 import { Button, Card, GlassPanel, Input, SectionLabel, SiteBackground, Tag, Textarea } from 'auralith-ui'
 
 import { SiteHeader } from './components/SiteHeader'
+import { MailIcon, WhatsAppIcon } from './components/icons'
+import { buildWhatsAppUrl, publicEmail, whatsappDisplay } from './contact'
 import { enableSpotlight, observeReveals } from './motion'
 
 type Language = 'en' | 'pt'
@@ -45,7 +47,7 @@ const dictionary = {
       subtitle:
         'A DevTech cuida dos computadores, da rede e dos sistemas da sua empresa e desenvolve as ferramentas que faltam no seu dia a dia. Um só parceiro para resolver o problema de hoje e organizar o crescimento de amanhã.',
       ctaPrimary: 'Solicitar diagnóstico',
-      ctaSecondary: 'Ver serviços',
+      ctaWhatsapp: 'Falar no WhatsApp',
       logoAlt: 'Logotipo da DevTech',
     },
     highlights: [
@@ -151,6 +153,11 @@ const dictionary = {
       error: 'Não foi possível enviar agora. Confira sua conexão e tente novamente em instantes.',
       missing: 'O formulário está temporariamente indisponível. Tente novamente mais tarde.',
       emailSubject: '[DevTech] Novo contato do site',
+      directTitle: 'Canal direto',
+      directText: 'Prefere conversar agora? Fale direto pelo WhatsApp ou por e-mail.',
+      whatsappCta: 'Falar no WhatsApp',
+      whatsappMessage: 'Olá! Vim pelo site da DevTech e quero falar sobre suporte de TI ou um projeto.',
+      formTitle: 'Ou deixe sua mensagem',
     },
     footer: 'DevTech · Suporte de TI e desenvolvimento de software',
     badges: ['suporte confiável', 'software sob medida', 'melhoria contínua'],
@@ -170,7 +177,7 @@ const dictionary = {
       subtitle:
         'DevTech takes care of your computers, network and systems, and builds the tools your daily operation is missing. One partner to fix today’s problem and organize tomorrow’s growth.',
       ctaPrimary: 'Request an assessment',
-      ctaSecondary: 'See services',
+      ctaWhatsapp: 'Chat on WhatsApp',
       logoAlt: 'DevTech logo',
     },
     highlights: [
@@ -276,14 +283,32 @@ const dictionary = {
       error: 'Unable to send right now. Check your connection and try again shortly.',
       missing: 'The form is temporarily unavailable. Please try again later.',
       emailSubject: '[DevTech] New website contact',
+      directTitle: 'Direct channel',
+      directText: 'Prefer to talk now? Reach out directly on WhatsApp or by email.',
+      whatsappCta: 'Chat on WhatsApp',
+      whatsappMessage: 'Hi! I found the DevTech website and would like to talk about IT support or a project.',
+      formTitle: 'Or leave a message',
     },
     footer: 'DevTech · IT support and software development',
     badges: ['reliable support', 'custom software', 'continuous improvement'],
   },
 } as const
 
+function getLanguageFromUrl(): Language | null {
+  const queryLanguage = new URL(window.location.href).searchParams.get('lang')
+  return queryLanguage === 'pt' || queryLanguage === 'en' ? queryLanguage : null
+}
+
+function buildLanguageUrl(language: Language) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('lang', language)
+  return `${url.pathname}${url.search}${url.hash}`
+}
+
 function getInitialLanguage(): Language {
   if (typeof window === 'undefined') return 'pt'
+  const fromUrl = getLanguageFromUrl()
+  if (fromUrl) return fromUrl
   const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
   if (stored === 'pt' || stored === 'en') return stored
   return window.navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'
@@ -316,6 +341,8 @@ function applyThemeMode(mode: ThemeMode) {
 }
 
 const headingFont = 'font-[Space_Grotesk,Trebuchet_MS,sans-serif]'
+const directLinkClass =
+  'inline-flex w-fit items-center gap-2 rounded-[12px] border border-[color:var(--card-border)] bg-[rgba(127,140,170,0.08)] px-3 py-2 text-[color:var(--text-main)] transition hover:-translate-y-0.5 hover:border-[color:var(--accent-line)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
 const chipClass = 'border-[color:var(--card-border)] bg-[rgba(127,140,170,0.08)] text-[0.65rem]'
 
 function App() {
@@ -347,6 +374,26 @@ function App() {
   useEffect(() => observeReveals(), [language])
 
   useEffect(() => enableSpotlight(), [])
+
+  // ?lang= na URL (mesmo comportamento do portfólio): voltar/avançar troca o idioma
+  useEffect(() => {
+    function syncLanguageFromUrl() {
+      const next = getLanguageFromUrl()
+      if (next) setLanguage(next)
+    }
+    window.addEventListener('popstate', syncLanguageFromUrl)
+    return () => window.removeEventListener('popstate', syncLanguageFromUrl)
+  }, [])
+
+  function handleLanguageChange(next: Language) {
+    if (next === language) return
+    setLanguage(next)
+    window.history.pushState({}, '', buildLanguageUrl(next))
+  }
+
+  function openWhatsApp() {
+    window.open(buildWhatsAppUrl(text.contact.whatsappMessage), '_blank', 'noopener,noreferrer')
+  }
 
   // Destaca no menu a seção que está na tela
   useEffect(() => {
@@ -491,13 +538,13 @@ function App() {
         language={language}
         links={headerLinks}
         onNavigate={navigateToHash}
-        onSelectLanguage={setLanguage}
+        onSelectLanguage={handleLanguageChange}
         onSelectTheme={setThemeMode}
         themeMode={themeMode}
       />
 
       <div className="relative min-h-screen w-full">
-        <div className="relative mx-auto flex w-full max-w-[1100px] flex-col items-center gap-14 px-4 py-6 pb-32 sm:px-6 sm:py-8 sm:pb-32 lg:pb-10 lg:pl-28 xl:pl-6">
+        <div className="relative mx-auto flex w-full max-w-[1100px] flex-col items-center gap-14 px-4 pb-32 pt-24 sm:px-6 sm:pb-32 sm:pt-24 lg:pb-10 lg:pt-8 lg:pl-28 xl:pl-6">
           {/* HERO */}
           <GlassPanel className="relative w-full max-w-[980px] overflow-hidden border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6 sm:p-10" id="home">
             <div aria-hidden="true" className="float-glow pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[rgba(111,224,255,0.16)] blur-3xl" />
@@ -545,7 +592,10 @@ function App() {
                       {text.hero.ctaPrimary} <ArrowRight aria-hidden="true" className="ml-1 inline h-4 w-4" />
                     </Button>
                   </span>
-                  <Button className="btn-shine" onClick={() => navigateToHash('#services')} variant="secondary">{text.hero.ctaSecondary}</Button>
+                  <Button className="btn-shine [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2" onClick={openWhatsApp} type="button" variant="secondary">
+                    <WhatsAppIcon />
+                    {text.hero.ctaWhatsapp}
+                  </Button>
                 </div>
               </div>
             </div>
@@ -704,7 +754,25 @@ function App() {
                 <SectionLabel>{text.contact.eyebrow}</SectionLabel>
                 <h2 className={`${headingFont} mt-2 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--text-main)]`}>{text.contact.title}</h2>
                 <p className="mt-2 text-sm leading-6 text-[color:var(--text-soft)]">{text.contact.intro}</p>
-                <form aria-describedby="contact-status" className="mt-5 grid gap-4" onSubmit={handleContactSubmit}>
+
+                <div className="mt-5 rounded-[16px] border border-[color:var(--card-border)] bg-[rgba(127,140,170,0.06)] p-4">
+                  <span className="block text-sm font-semibold text-[color:var(--text-main)]">{text.contact.directTitle}</span>
+                  <p className="mt-1 text-sm leading-6 text-[color:var(--text-soft)]">{text.contact.directText}</p>
+                  <div className="mt-3 flex flex-col gap-2 text-sm">
+                    <a className={directLinkClass} href={buildWhatsAppUrl(text.contact.whatsappMessage)} rel="noreferrer" target="_blank">
+                      <span className="text-[color:var(--accent-line)]"><WhatsAppIcon /></span>
+                      <span>{text.contact.whatsappCta}</span>
+                      <span className="text-[color:var(--text-muted)]">{whatsappDisplay}</span>
+                    </a>
+                    <a className={directLinkClass} href={`mailto:${publicEmail}`}>
+                      <span className="text-[color:var(--text-muted)]"><MailIcon /></span>
+                      <span className="break-all">{publicEmail}</span>
+                    </a>
+                  </div>
+                </div>
+
+                <p className="mt-6 text-sm font-semibold text-[color:var(--text-main)]">{text.contact.formTitle}</p>
+                <form aria-describedby="contact-status" className="mt-3 grid gap-4" onSubmit={handleContactSubmit}>
                   <input name="_subject" type="hidden" value={text.contact.emailSubject} />
                   <input name="_captcha" type="hidden" value="false" />
                   <input name="_template" type="hidden" value="table" />
@@ -763,7 +831,19 @@ function App() {
           </div>
 
           <footer className="flex w-full max-w-[980px] flex-wrap items-center justify-between gap-3 border-t border-[color:var(--card-border)] pt-6 text-sm text-[color:var(--text-muted)]">
-            <span>{text.footer}</span>
+            <div className="grid gap-2">
+              <span>{text.footer}</span>
+              <div className="flex flex-wrap gap-2">
+                <a className={directLinkClass} href={buildWhatsAppUrl(text.contact.whatsappMessage)} rel="noreferrer" target="_blank">
+                  <span className="text-[color:var(--accent-line)]"><WhatsAppIcon /></span>
+                  <span>WhatsApp</span>
+                </a>
+                <a aria-label={publicEmail} className={directLinkClass} href={`mailto:${publicEmail}`}>
+                  <MailIcon />
+                  <span className="break-all">{publicEmail}</span>
+                </a>
+              </div>
+            </div>
             <ul className="flex flex-wrap items-center gap-2">
               {[ShieldCheck, Cpu, Sparkles].map((Icon, index) => (
                 <li key={index}><Tag className="border-[color:var(--card-border)] bg-[rgba(127,140,170,0.06)]"><Icon aria-hidden="true" size={13} /> {text.badges[index]}</Tag></li>
