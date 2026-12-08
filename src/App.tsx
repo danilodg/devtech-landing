@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
-import { AppWindow, Bot, Building2, Code2, Cpu, Headset, LifeBuoy, MonitorCog, ServerCog, ShieldCheck, Sparkles, UserRoundCog, Workflow } from 'lucide-react'
+import type { CSSProperties, FormEvent } from 'react'
+import { AlertCircle, AppWindow, ArrowRight, Bot, Building2, CheckCircle2, Clock3, Code2, Cpu, Headset, LifeBuoy, MonitorCog, ServerCog, ShieldCheck, Sparkles, UserRoundCog, Workflow, Wrench } from 'lucide-react'
 import { Button, Card, GlassPanel, Input, SectionLabel, SiteBackground, Tag, Textarea } from 'auralith-ui'
 
 import { SiteHeader } from './components/SiteHeader'
+import { enableSpotlight, observeReveals } from './motion'
 
 type Language = 'en' | 'pt'
 type ThemeMode = 'dark' | 'light' | 'system'
-type FormStatus = { type: 'idle' | 'success' | 'error'; message: string }
+type FormStatus = { type: 'idle' | 'sending' | 'success' | 'error'; message: string }
 
 const LANGUAGE_STORAGE_KEY = 'devtech:language'
 const THEME_STORAGE_KEY = 'devtech:theme'
+const SECTION_IDS = ['home', 'services', 'support-ti', 'method', 'contact'] as const
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || ''
 const formSubmitToken = import.meta.env.VITE_FORMSUBMIT_TOKEN?.trim()
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
 const supabaseContactFunction = import.meta.env.VITE_SUPABASE_CONTACT_FUNCTION?.trim() || 'contact-lead'
+const isContactConfigured = Boolean(contactEmail || formSubmitToken || (supabaseUrl && supabasePublishableKey))
 
 function formatPhoneMask(value: string) {
   const digits = value.replace(/\D/g, '').slice(0, 11)
@@ -28,249 +31,253 @@ function formatPhoneMask(value: string) {
 
 const dictionary = {
   pt: {
+    brandRole: 'Suporte de TI e Software',
     menu: {
-      home: 'Inicio',
-      services: 'Servicos',
-      supportTi: 'Suporte TI',
-      method: 'Metodo',
+      home: 'Início',
+      services: 'Serviços',
+      supportTi: 'Suporte',
+      method: 'Método',
       contact: 'Contato',
-      descHome: 'Visao geral da DevTech',
-      descServices: 'Software e suporte tecnico',
-      descMethod: 'Nosso fluxo de execucao',
-      descContact: 'Solicite uma proposta',
-      language: 'Idioma',
-      theme: 'Tema',
-      account: 'Conta',
-      project: 'Projeto DevTech',
     },
     hero: {
-      title: 'Software Solutions e Suporte Tecnico para Operacoes Criticas',
-      subtitle: 'A DevTech combina desenvolvimento sob medida com suporte tecnico recorrente para reduzir paradas, acelerar entregas e dar previsibilidade para sua operacao.',
-      ctaPrimary: 'Solicitar diagnostico',
-      ctaSecondary: 'Falar com especialista',
+      eyebrow: 'Suporte de TI + software sob medida',
+      title: 'A tecnologia da sua empresa funcionando, para você focar no negócio',
+      subtitle:
+        'A DevTech cuida dos computadores, da rede e dos sistemas da sua empresa e desenvolve as ferramentas que faltam no seu dia a dia. Um só parceiro para resolver o problema de hoje e organizar o crescimento de amanhã.',
+      ctaPrimary: 'Solicitar diagnóstico',
+      ctaSecondary: 'Ver serviços',
+      logoAlt: 'Logotipo da DevTech',
     },
-    metrics: [
-      ['tempo de resposta', '30 min', 'SLA para chamados urgentes em horario comercial.'],
-      ['entrega continua', '+40', 'Melhorias tecnicas por trimestre em media por cliente ativo.'],
-      ['cobertura', '360o', 'Software, suporte, processos e governanca tecnica no mesmo parceiro.'],
+    highlights: [
+      ['resposta rápida', 'Até 30 min', 'Para chamados urgentes de suporte remoto, em horário comercial.'],
+      ['no local', 'Até 24h', 'Para agendar uma visita técnica presencial quando o problema exige.'],
+      ['um só parceiro', 'TI + software', 'Suporte, infraestrutura e desenvolvimento conversando entre si.'],
     ],
-    servicesHeader: 'Solucao tecnica para software e suporte',
-    servicesTag: 'foco em resultado operacional',
     solutions: {
-      title: 'Solucoes para software e informatica no seu negocio',
-      subtitle: 'Organizei em duas frentes para ficar claro: desenvolvimento de produto e suporte tecnico de operacao.',
+      eyebrow: 'o que fazemos',
+      title: 'Software e informática para o seu negócio',
+      subtitle: 'Duas frentes que se complementam: desenvolver as ferramentas certas e manter a operação estável no dia a dia.',
     },
     development: {
       eyebrow: 'desenvolvimento',
-      title: 'Solucoes que posso desenvolver para o seu negocio ou produto',
+      title: 'Sistemas e ferramentas feitos para a sua rotina',
       cards: [
         {
-          title: 'Full stack',
-          description: 'Plataformas web sob medida com front moderno, API organizada e experiencia clara para o usuario.',
-          bullets: ['Arquitetura escalavel', 'Fluxos claros', 'Entrega responsiva'],
+          title: 'Sistemas web sob medida',
+          description: 'Plataformas e sistemas internos com interface moderna, API organizada e fluxo pensado para quem usa todo dia.',
+          bullets: ['Arquitetura escalável', 'Fluxos claros', 'Funciona no celular'],
         },
         {
-          title: 'Dados e automacao',
-          description: 'Dashboards, formularios inteligentes e integracoes para transformar processos em fluxos simples.',
-          bullets: ['Visao operacional', 'Integracoes conectadas', 'Automacao de tarefas'],
+          title: 'Dados e automação',
+          description: 'Painéis, formulários inteligentes e integrações que transformam tarefas manuais em processos simples.',
+          bullets: ['Visão da operação', 'Integrações', 'Menos retrabalho'],
         },
         {
-          title: 'UI engineering',
-          description: 'Interfaces responsivas para desktop e mobile com desempenho, consistencia visual e navegacao objetiva.',
-          bullets: ['Performance visual', 'Consistencia mobile', 'Navegacao objetiva'],
+          title: 'Interfaces e sites',
+          description: 'Telas rápidas e consistentes no computador e no celular, com navegação objetiva para seus clientes e sua equipe.',
+          bullets: ['Desempenho', 'Responsivo', 'Navegação objetiva'],
         },
       ],
     },
     support: {
-      eyebrow: 'informatica',
-      title: 'Servicos de informatica para manter sua operacao estavel',
+      eyebrow: 'informática',
+      title: 'Serviços de TI para a operação não parar',
       cards: [
         {
-          title: 'Suporte tecnico recorrente',
-          description: 'Atendimento remoto e presencial para usuarios, maquinas, perifericos e rotina operacional.',
-          bullets: ['Help desk ativo', 'Atendimento rapido', 'Padrao de operacao'],
+          title: 'Suporte técnico recorrente',
+          description: 'Atendimento remoto e presencial para usuários, computadores, impressoras e periféricos da rotina.',
+          bullets: ['Help desk', 'Atendimento rápido', 'Padrão de uso'],
         },
         {
           title: 'Infraestrutura e redes',
-          description: 'Configuracao e manutencao de rede, servidores e recursos para reduzir interrupcoes no dia a dia.',
-          bullets: ['Rede organizada', 'Servidores monitorados', 'Capacidade planejada'],
+          description: 'Configuração e manutenção de rede, Wi-Fi e servidores para reduzir quedas e lentidão no dia a dia.',
+          bullets: ['Rede organizada', 'Servidores cuidados', 'Capacidade planejada'],
         },
         {
-          title: 'Seguranca e continuidade',
-          description: 'Backup, controle de acesso e rotina preventiva para proteger dados e manter disponibilidade.',
-          bullets: ['Backup confiavel', 'Acesso seguro', 'Continuidade operacional'],
+          title: 'Segurança e continuidade',
+          description: 'Backup, controle de acesso e manutenção preventiva para proteger os dados e manter tudo disponível.',
+          bullets: ['Backup', 'Acesso seguro', 'Prevenção'],
         },
       ],
     },
     supportSection: {
       eyebrow: 'suporte de ti',
       title: 'Suporte remoto e presencial para sua equipe',
-      subtitle: 'Organizamos dois formatos de atendimento para cobrir incidentes rapidos e demandas de infraestrutura local.',
+      subtitle: 'Dois formatos de atendimento: remoto para resolver rápido o que dá para resolver à distância, presencial para o que precisa de alguém no local.',
       remote: {
         title: 'Suporte remoto',
-        description: 'Atendimento rapido para incidentes operacionais, ajustes de sistema, acesso, e orientacao de usuarios sem deslocamento.',
-        bullets: ['Resposta agil', 'Acesso remoto seguro', 'Acompanhamento continuo'],
-        sla: 'SLA remoto: ate 30 min',
-        window: 'Janela: seg-sex, 08h as 18h',
+        description: 'Ajuda rápida com problemas no computador, sistemas, acessos e dúvidas dos usuários, sem esperar deslocamento.',
+        bullets: ['Resposta ágil', 'Acesso remoto seguro', 'Acompanhamento'],
+        sla: 'Resposta remota: até 30 min',
+        window: 'Seg. a sex., 8h às 18h',
       },
       onsite: {
         title: 'Suporte presencial',
-        description: 'Visitas tecnicas para rede local, estacoes de trabalho, servidores e ajustes fisicos que exigem atuacao no local.',
-        bullets: ['Visita tecnica planejada', 'Infraestrutura local', 'Padronizacao de ambiente'],
-        sla: 'Agendamento presencial: ate 24h',
-        window: 'Janela: comercial ou plantao sob demanda',
+        description: 'Visitas técnicas para rede local, estações de trabalho, servidores e ajustes físicos que exigem alguém no local.',
+        bullets: ['Visita planejada', 'Infraestrutura local', 'Ambiente padronizado'],
+        sla: 'Agendamento: até 24h',
+        window: 'Horário comercial ou plantão sob demanda',
       },
       ctaPrimary: 'Abrir chamado',
-      ctaSecondary: 'Agendar visita tecnica',
+      ctaSecondary: 'Agendar visita técnica',
     },
-    methodTitle: 'Metodo claro para reduzir incidentes e acelerar entregas',
-    methodSteps: [
-      ['1. Diagnostico tecnico', 'Mapeamento do ambiente, gargalos e pontos de risco.'],
-      ['2. Plano de acao', 'Roadmap com prioridades, SLA e melhorias de curto prazo.'],
-      ['3. Execucao assistida', 'Suporte continuo, manutencao e evolucao dos sistemas.'],
-    ],
+    method: {
+      eyebrow: 'como atuamos',
+      title: 'Um caminho claro, do diagnóstico ao acompanhamento',
+      steps: [
+        ['Diagnóstico técnico', 'Entendemos o seu ambiente, os gargalos e os pontos de risco.'],
+        ['Plano de ação', 'Você recebe as prioridades, os prazos de atendimento e o que melhorar primeiro.'],
+        ['Execução e acompanhamento', 'Suporte contínuo, manutenção e evolução dos seus sistemas.'],
+      ],
+    },
     contact: {
-      title: 'Receba uma proposta para software e suporte',
+      eyebrow: 'contato',
+      title: 'Conte o que sua empresa precisa',
+      intro: 'Descreva o problema ou a ideia. Respondemos pelo e-mail ou telefone informado com os próximos passos.',
       name: 'Nome',
       namePlaceholder: 'Seu nome',
-      email: 'Email corporativo',
-      emailPlaceholder: 'contato@empresa.com',
-      phone: 'Telefone',
+      email: 'E-mail',
+      emailPlaceholder: 'voce@empresa.com.br',
+      phone: 'Telefone / WhatsApp',
       phonePlaceholder: '(11) 99999-9999',
+      phoneHint: 'Com DDD, só números.',
       subject: 'Assunto',
-      subjectPlaceholder: 'Ex.: Suporte mensal e sistema interno',
-      message: 'Descreva sua necessidade',
-      messagePlaceholder: 'Ex.: suporte de TI, sistema interno, automacao de atendimento...',
-      send: 'Enviar briefing',
-      schedule: 'Agendar reuniao',
-      submitting: 'Enviando contato...',
-      success: 'Mensagem enviada com sucesso. Em breve retornaremos.',
-      error: 'Nao foi possivel enviar agora. Tente novamente em instantes.',
-      missing: 'Configure VITE_CONTACT_EMAIL ou variaveis do Supabase para receber contatos.',
+      subjectPlaceholder: 'Ex.: suporte mensal',
+      message: 'Como podemos ajudar?',
+      messagePlaceholder: 'Ex.: a rede cai toda semana; preciso de um sistema para controlar pedidos...',
+      send: 'Enviar mensagem',
+      submitting: 'Enviando...',
+      success: 'Mensagem enviada! Vamos retornar em breve pelo contato informado.',
+      error: 'Não foi possível enviar agora. Confira sua conexão e tente novamente em instantes.',
+      missing: 'O formulário está temporariamente indisponível. Tente novamente mais tarde.',
+      emailSubject: '[DevTech] Novo contato do site',
     },
-    badges: ['suporte confiavel', 'software customizado', 'melhoria continua'],
+    footer: 'DevTech · Suporte de TI e desenvolvimento de software',
+    badges: ['suporte confiável', 'software sob medida', 'melhoria contínua'],
   },
   en: {
+    brandRole: 'IT Support & Software',
     menu: {
       home: 'Home',
       services: 'Services',
-      supportTi: 'IT Support',
+      supportTi: 'Support',
       method: 'Method',
       contact: 'Contact',
-      descHome: 'DevTech overview',
-      descServices: 'Software and support services',
-      descMethod: 'Our delivery flow',
-      descContact: 'Request a proposal',
-      language: 'Language',
-      theme: 'Theme',
-      account: 'Account',
-      project: 'DevTech project',
     },
     hero: {
-      title: 'Software Solutions and Technical Support for Critical Operations',
-      subtitle: 'DevTech combines custom software delivery with recurring technical support to reduce downtime, accelerate execution, and add operational predictability.',
-      ctaPrimary: 'Request assessment',
-      ctaSecondary: 'Talk to a specialist',
+      eyebrow: 'IT support + custom software',
+      title: 'Technology that just works, so you can focus on your business',
+      subtitle:
+        'DevTech takes care of your computers, network and systems, and builds the tools your daily operation is missing. One partner to fix today’s problem and organize tomorrow’s growth.',
+      ctaPrimary: 'Request an assessment',
+      ctaSecondary: 'See services',
+      logoAlt: 'DevTech logo',
     },
-    metrics: [
-      ['response time', '30 min', 'SLA for urgent support tickets during business hours.'],
-      ['continuous delivery', '+40', 'Technical improvements per quarter on average for each active client.'],
-      ['coverage', '360o', 'Software, support, process, and governance under one partner.'],
+    highlights: [
+      ['fast response', 'Up to 30 min', 'For urgent remote support tickets during business hours.'],
+      ['on site', 'Up to 24h', 'To schedule an on-site technical visit when the issue requires it.'],
+      ['one partner', 'IT + software', 'Support, infrastructure and development working together.'],
     ],
-    servicesHeader: 'Technical solutions for software and IT support',
-    servicesTag: 'focused on operational results',
     solutions: {
-      title: 'Solutions across software and IT operations',
-      subtitle: 'I split this into two clear fronts: product/software delivery and technical IT support.',
+      eyebrow: 'what we do',
+      title: 'Software and IT services for your business',
+      subtitle: 'Two complementary fronts: building the right tools and keeping daily operations stable.',
     },
     development: {
       eyebrow: 'development',
-      title: 'Solutions I can build for your business or product',
+      title: 'Systems and tools built for your routine',
       cards: [
         {
-          title: 'Full stack',
-          description: 'Custom web platforms with modern front-end, organized APIs, and clear user experience.',
-          bullets: ['Scalable architecture', 'Clear user flows', 'Responsive delivery'],
+          title: 'Custom web systems',
+          description: 'Platforms and internal systems with a modern interface, organized APIs and flows designed for daily use.',
+          bullets: ['Scalable architecture', 'Clear flows', 'Mobile friendly'],
         },
         {
           title: 'Data and automation',
-          description: 'Dashboards, smart forms, and integrations to turn manual processes into simple flows.',
-          bullets: ['Operational visibility', 'Connected integrations', 'Task automation'],
+          description: 'Dashboards, smart forms and integrations that turn manual tasks into simple processes.',
+          bullets: ['Operational visibility', 'Integrations', 'Less rework'],
         },
         {
-          title: 'UI engineering',
-          description: 'Responsive interfaces for desktop and mobile with performance, consistency, and objective navigation.',
-          bullets: ['Visual performance', 'Mobile consistency', 'Objective navigation'],
+          title: 'Interfaces and websites',
+          description: 'Fast, consistent screens on desktop and mobile, with straightforward navigation for clients and staff.',
+          bullets: ['Performance', 'Responsive', 'Clear navigation'],
         },
       ],
     },
     support: {
-      eyebrow: 'it support',
-      title: 'IT services to keep your operation stable',
+      eyebrow: 'it services',
+      title: 'IT services to keep your operation running',
       cards: [
         {
           title: 'Recurring technical support',
-          description: 'Remote and on-site support for users, workstations, peripherals, and daily operations.',
-          bullets: ['Active help desk', 'Fast response', 'Operational standards'],
+          description: 'Remote and on-site support for users, computers, printers and everyday peripherals.',
+          bullets: ['Help desk', 'Fast response', 'Usage standards'],
         },
         {
           title: 'Infrastructure and network',
-          description: 'Network and server setup plus maintenance to reduce downtime and bottlenecks.',
-          bullets: ['Organized network', 'Monitored servers', 'Planned capacity'],
+          description: 'Network, Wi-Fi and server setup and maintenance to reduce downtime and slowness.',
+          bullets: ['Organized network', 'Maintained servers', 'Planned capacity'],
         },
         {
           title: 'Security and continuity',
-          description: 'Backups, access control, and preventive routines to protect data and keep systems available.',
-          bullets: ['Reliable backup', 'Secure access', 'Business continuity'],
+          description: 'Backups, access control and preventive maintenance to protect data and keep systems available.',
+          bullets: ['Backup', 'Secure access', 'Prevention'],
         },
       ],
     },
     supportSection: {
       eyebrow: 'it support',
       title: 'Remote and on-site support for your team',
-      subtitle: 'We structure two service formats to cover quick incidents and local infrastructure needs.',
+      subtitle: 'Two service formats: remote to quickly solve what can be solved from afar, on-site for what needs someone there.',
       remote: {
         title: 'Remote support',
-        description: 'Fast assistance for operational incidents, system adjustments, access issues, and user guidance without travel.',
-        bullets: ['Fast response', 'Secure remote access', 'Continuous follow-up'],
-        sla: 'Remote SLA: up to 30 min',
-        window: 'Support window: Mon-Fri, 8am to 6pm',
+        description: 'Quick help with computer issues, systems, access and user questions, with no travel wait.',
+        bullets: ['Fast response', 'Secure remote access', 'Follow-up'],
+        sla: 'Remote response: up to 30 min',
+        window: 'Mon–Fri, 8am to 6pm',
       },
       onsite: {
         title: 'On-site support',
-        description: 'Technical visits for local network, workstations, servers, and physical setup tasks that require in-person execution.',
-        bullets: ['Planned technical visit', 'Local infrastructure', 'Environment standardization'],
-        sla: 'On-site scheduling: up to 24h',
-        window: 'Window: business hours or on-demand duty',
+        description: 'Technical visits for local network, workstations, servers and physical setup that needs someone on site.',
+        bullets: ['Planned visit', 'Local infrastructure', 'Standardized setup'],
+        sla: 'Scheduling: up to 24h',
+        window: 'Business hours or on-demand duty',
       },
-      ctaPrimary: 'Open support ticket',
-      ctaSecondary: 'Schedule on-site visit',
+      ctaPrimary: 'Open a ticket',
+      ctaSecondary: 'Schedule a visit',
     },
-    methodTitle: 'A clear method to reduce incidents and accelerate delivery',
-    methodSteps: [
-      ['1. Technical diagnosis', 'Assessment of environment, bottlenecks, and risk points.'],
-      ['2. Action plan', 'Roadmap with priorities, SLA, and short-term improvements.'],
-      ['3. Assisted execution', 'Ongoing support, maintenance, and system evolution.'],
-    ],
+    method: {
+      eyebrow: 'how we work',
+      title: 'A clear path, from assessment to follow-up',
+      steps: [
+        ['Technical assessment', 'We map your environment, bottlenecks and risk points.'],
+        ['Action plan', 'You get priorities, response times and what to improve first.'],
+        ['Execution and follow-up', 'Ongoing support, maintenance and evolution of your systems.'],
+      ],
+    },
     contact: {
-      title: 'Get a proposal for software and support',
+      eyebrow: 'contact',
+      title: 'Tell us what your business needs',
+      intro: 'Describe the problem or the idea. We reply by the email or phone you provide with next steps.',
       name: 'Name',
       namePlaceholder: 'Your name',
-      email: 'Business email',
-      emailPlaceholder: 'contact@company.com',
-      phone: 'Phone',
-      phonePlaceholder: '+1 (555) 123-4567',
+      email: 'Email',
+      emailPlaceholder: 'you@company.com',
+      phone: 'Phone / WhatsApp',
+      phonePlaceholder: '(11) 99999-9999',
+      phoneHint: 'Brazilian number with area code.',
       subject: 'Subject',
-      subjectPlaceholder: 'e.g. Monthly support and internal platform',
-      message: 'Describe your needs',
-      messagePlaceholder: 'Ex.: IT support, internal systems, service automation...',
-      send: 'Send brief',
-      schedule: 'Schedule meeting',
-      submitting: 'Sending your message...',
-      success: 'Message sent successfully. We will reach out soon.',
-      error: 'Unable to send right now. Please try again shortly.',
-      missing: 'Set VITE_CONTACT_EMAIL or Supabase variables to receive contact requests.',
+      subjectPlaceholder: 'e.g. monthly support',
+      message: 'How can we help?',
+      messagePlaceholder: 'e.g. the network drops every week; I need a system to track orders...',
+      send: 'Send message',
+      submitting: 'Sending...',
+      success: 'Message sent! We will get back to you soon.',
+      error: 'Unable to send right now. Check your connection and try again shortly.',
+      missing: 'The form is temporarily unavailable. Please try again later.',
+      emailSubject: '[DevTech] New website contact',
     },
+    footer: 'DevTech · IT support and software development',
     badges: ['reliable support', 'custom software', 'continuous improvement'],
   },
 } as const
@@ -308,19 +315,20 @@ function applyThemeMode(mode: ThemeMode) {
   root.removeAttribute('data-theme')
 }
 
+const headingFont = 'font-[Space_Grotesk,Trebuchet_MS,sans-serif]'
+const chipClass = 'border-[color:var(--card-border)] bg-[rgba(127,140,170,0.08)] text-[0.65rem]'
+
 function App() {
   const [language, setLanguage] = useState<Language>(() => getInitialLanguage())
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getInitialTheme())
   const [activeSection, setActiveSection] = useState(() => getInitialSection())
-  const [isSubmittingContact, setIsSubmittingContact] = useState(false)
+  const [contactStatus, setContactStatus] = useState<FormStatus>({ type: 'idle', message: '' })
   const text = dictionary[language]
-  const [contactStatus, setContactStatus] = useState<FormStatus>({
-    type: 'idle',
-    message: text.contact.missing,
-  })
+  const isSubmittingContact = contactStatus.type === 'sending'
 
   useEffect(() => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
+    document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
   }, [language])
 
   useEffect(() => {
@@ -335,18 +343,27 @@ function App() {
     return () => media.removeEventListener('change', handleChange)
   }, [themeMode])
 
-  useEffect(() => {
-    function handleHashChange() {
-      setActiveSection(window.location.hash.replace('#', '') || 'home')
-    }
+  // Revelação ao rolar (re-observa quando o idioma muda e algum nó é recriado)
+  useEffect(() => observeReveals(), [language])
 
-    window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
+  useEffect(() => enableSpotlight(), [])
+
+  // Destaca no menu a seção que está na tela
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (visible) setActiveSection(visible.target.id)
+      },
+      { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.25, 0.5] },
+    )
+    SECTION_IDS.forEach((id) => {
+      const element = document.getElementById(id)
+      if (element) observer.observe(element)
+    })
+    return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    setContactStatus((current) => (current.type === 'idle' ? { type: 'idle', message: text.contact.missing } : current))
-  }, [text.contact.missing])
 
   async function submitViaSupabase(formData: FormData) {
     if (!supabaseUrl || !supabasePublishableKey) return false
@@ -396,19 +413,18 @@ function App() {
   async function handleContactSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!contactEmail && (!supabaseUrl || !supabasePublishableKey)) {
+    if (!isContactConfigured) {
       setContactStatus({ type: 'error', message: text.contact.missing })
       return
     }
 
     const form = event.currentTarget
     const formData = new FormData(form)
-    setIsSubmittingContact(true)
-    setContactStatus({ type: 'idle', message: text.contact.submitting })
+    setContactStatus({ type: 'sending', message: text.contact.submitting })
 
     try {
-      const sentViaSupabase = await submitViaSupabase(formData)
-      const sentViaFormSubmit = (contactEmail || formSubmitToken) ? await submitViaFormSubmit(formData) : false
+      const sentViaSupabase = await submitViaSupabase(formData).catch(() => false)
+      const sentViaFormSubmit = (contactEmail || formSubmitToken) ? await submitViaFormSubmit(formData).catch(() => false) : false
 
       if (!sentViaSupabase && !sentViaFormSubmit) {
         throw new Error('submit-failed')
@@ -418,8 +434,6 @@ function App() {
       setContactStatus({ type: 'success', message: text.contact.success })
     } catch {
       setContactStatus({ type: 'error', message: text.contact.error })
-    } finally {
-      setIsSubmittingContact(false)
     }
   }
 
@@ -432,45 +446,32 @@ function App() {
     }
     setActiveSection(id)
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      element.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    }
+  }
+
+  function goToContact(subject?: string) {
+    navigateToHash('#contact')
+    const subjectInput = document.querySelector<HTMLInputElement>('#contact input[name="subject"]')
+    if (subject && subjectInput && !subjectInput.value) {
+      subjectInput.value = subject
     }
   }
 
   const headerLinks = useMemo(
     () => [
-      {
-        id: 'home',
-        label: text.menu.home,
-        icon: <Cpu size={16} />,
-        href: '#home',
-      },
-      {
-        id: 'services',
-        label: text.menu.services,
-        icon: <Workflow size={16} />,
-        href: '#services',
-      },
-      {
-        id: 'method',
-        label: text.menu.method,
-        icon: <UserRoundCog size={16} />,
-        href: '#method',
-      },
-      {
-        id: 'support-ti',
-        label: text.menu.supportTi,
-        icon: <Headset size={16} />,
-        href: '#support-ti',
-      },
-      {
-        id: 'contact',
-        label: text.menu.contact,
-        icon: <LifeBuoy size={16} />,
-        href: '#contact',
-      },
+      { id: 'home', label: text.menu.home, icon: <Cpu size={16} />, href: '#home' },
+      { id: 'services', label: text.menu.services, icon: <Workflow size={16} />, href: '#services' },
+      { id: 'support-ti', label: text.menu.supportTi, icon: <Headset size={16} />, href: '#support-ti' },
+      { id: 'method', label: text.menu.method, icon: <UserRoundCog size={16} />, href: '#method' },
+      { id: 'contact', label: text.menu.contact, icon: <LifeBuoy size={16} />, href: '#contact' },
     ],
     [text],
   )
+
+  const heroWords = text.hero.title.split(' ')
+  const highlightIcons = [Clock3, Wrench, Sparkles]
 
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-[var(--bg-base)] text-[color:var(--text-main)]">
@@ -486,7 +487,7 @@ function App() {
       <SiteHeader
         activeSection={activeSection}
         brandName="DevTech"
-        brandRole="Tech Support & Software Solutions"
+        brandRole={text.brandRole}
         language={language}
         links={headerLinks}
         onNavigate={navigateToHash}
@@ -496,233 +497,278 @@ function App() {
       />
 
       <div className="relative min-h-screen w-full">
-        <div className="relative mx-auto flex w-full max-w-[1100px] flex-col items-center gap-12 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28 lg:pb-8">
+        <div className="relative mx-auto flex w-full max-w-[1100px] flex-col items-center gap-14 px-4 py-6 pb-32 sm:px-6 sm:py-8 sm:pb-32 lg:pb-10 lg:pl-28 xl:pl-6">
+          {/* HERO */}
           <GlassPanel className="relative w-full max-w-[980px] overflow-hidden border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6 sm:p-10" id="home">
-            <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[rgba(111,224,255,0.12)] blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-32 -left-24 h-72 w-72 rounded-full bg-[rgba(104,126,255,0.12)] blur-3xl" />
+            <div aria-hidden="true" className="float-glow pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[rgba(111,224,255,0.16)] blur-3xl" />
+            <div aria-hidden="true" className="float-glow float-glow--slow pointer-events-none absolute -bottom-32 -left-24 h-72 w-72 rounded-full bg-[rgba(139,102,255,0.16)] blur-3xl" />
 
-            <div className="relative grid items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
-              <Card className="mx-auto flex w-full max-w-[460px] items-center justify-center border-[rgba(111,224,255,0.22)] bg-[rgba(8,16,40,0.55)] p-6" variant="elevated">
-                <div className="relative flex w-full max-w-[360px] items-center justify-center">
-                  <img
-                    alt="DevTech logo"
-                    className="h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(111,224,255,0.28)]"
-                    src={`${import.meta.env.BASE_URL}logo.png`}
-                  />
-
-                  <div className="absolute bottom-[-45px] left-1/2 w-max -translate-x-1/2">
-                    <p className="text-center font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[2.7rem] font-bold tracking-[-0.04em] text-[color:var(--text-main)]">
-                      Dev<span className="bg-[linear-gradient(90deg,#22d6ff_0%,#4a86ff_45%,#d45cff_100%)] bg-clip-text text-transparent">Tech</span>
-                    </p>
-                    <p className="-mt-0.5 text-center text-[0.7rem] uppercase tracking-[0.14em] text-[color:var(--text-muted)]">Tech Support & Software Solutions</p>
+            <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="hero-enter" style={{ '--d': '80ms' } as CSSProperties}>
+                <Card className="spotlight mx-auto flex w-full max-w-[280px] items-center justify-center border-[rgba(111,224,255,0.22)] bg-[#070d22] p-5 pb-12 sm:max-w-[420px] sm:p-6 sm:pb-14" variant="elevated">
+                  <div className="relative flex w-full max-w-[340px] items-center justify-center">
+                    <img
+                      alt={text.hero.logoAlt}
+                      className="logo-float h-auto w-full object-contain drop-shadow-[0_0_24px_rgba(111,224,255,0.3)]"
+                      fetchPriority="high"
+                      height={592}
+                      src={`${import.meta.env.BASE_URL}logo.png`}
+                      width={664}
+                    />
+                    <div className="absolute bottom-[-38px] left-1/2 w-max -translate-x-1/2">
+                      <p className={`${headingFont} text-center text-[2.4rem] font-bold tracking-[-0.04em] text-white`}>
+                        Dev<span className="bg-[linear-gradient(90deg,#22d6ff_0%,#4a86ff_45%,#d45cff_100%)] bg-clip-text text-transparent">Tech</span>
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
+              </div>
 
               <div className="text-center lg:text-left">
-                <Tag className="border-[rgba(111,224,255,0.2)] bg-[rgba(111,224,255,0.06)] text-[color:var(--accent-line)]">DevTech</Tag>
-                <h1 className="mt-4 font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[clamp(2rem,5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.04em] text-[color:var(--text-main)]">
-                  {text.hero.title}
+                <div className="hero-enter" style={{ '--d': '0ms' } as CSSProperties}>
+                  <Tag className="border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]">{text.hero.eyebrow}</Tag>
+                </div>
+                <h1 className={`${headingFont} mt-4 text-[clamp(2rem,4.6vw,3.3rem)] font-bold leading-[1.05] tracking-[-0.035em] text-[color:var(--text-main)]`} key={language}>
+                  {heroWords.map((word, index) => (
+                    <span key={`${word}-${index}`}>
+                      <span className="hero-word" style={{ '--i': index } as CSSProperties}>{word}</span>
+                      {index < heroWords.length - 1 ? ' ' : ''}
+                    </span>
+                  ))}
                 </h1>
-                <p className="mx-auto mt-4 max-w-[650px] text-[1rem] leading-7 text-[color:var(--text-soft)] sm:text-[1.08rem] lg:mx-0">
+                <p className="hero-enter mx-auto mt-5 max-w-[620px] text-[1rem] leading-7 text-[color:var(--text-soft)] sm:text-[1.08rem] lg:mx-0" style={{ '--d': `${heroWords.length * 70 + 150}ms` } as CSSProperties}>
                   {text.hero.subtitle}
                 </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
-                  <Button onClick={() => navigateToHash('#contact')}>{text.hero.ctaPrimary}</Button>
-                  <Button onClick={() => navigateToHash('#contact')} variant="secondary">{text.hero.ctaSecondary}</Button>
+                <div className="hero-enter mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start" style={{ '--d': `${heroWords.length * 70 + 300}ms` } as CSSProperties}>
+                  <span className="glow-border glow-cta">
+                    <Button className="btn-shine" onClick={() => goToContact()}>
+                      {text.hero.ctaPrimary} <ArrowRight aria-hidden="true" className="ml-1 inline h-4 w-4" />
+                    </Button>
+                  </span>
+                  <Button className="btn-shine" onClick={() => navigateToHash('#services')} variant="secondary">{text.hero.ctaSecondary}</Button>
                 </div>
               </div>
             </div>
           </GlassPanel>
 
-          <section className="grid w-full max-w-[980px] gap-4 sm:grid-cols-3">
-            {text.metrics.map((metric) => (
-              <Card className="p-4" key={metric[0]} variant="subtle">
-                <SectionLabel>{metric[0]}</SectionLabel>
-                <p className="mt-2 text-3xl font-semibold text-[color:var(--text-main)]">{metric[1]}</p>
-                <p className="mt-1 text-sm text-[color:var(--text-soft)]">{metric[2]}</p>
-              </Card>
+          {/* DESTAQUES */}
+          <section aria-label={text.highlights.map((item) => item[1]).join(', ')} className="grid w-full max-w-[980px] gap-4 sm:grid-cols-3">
+            {text.highlights.map((item, index) => {
+              const Icon = highlightIcons[index]
+              return (
+                <Card className="spotlight reveal p-5" key={index} style={{ '--d': `${index * 90}ms` } as CSSProperties} variant="subtle">
+                  <div className="flex items-center justify-between gap-2">
+                    <SectionLabel>{item[0]}</SectionLabel>
+                    <Icon aria-hidden="true" className="h-4 w-4 text-[color:var(--accent-line)]" />
+                  </div>
+                  <p className={`${headingFont} mt-2 text-[1.9rem] font-semibold tracking-[-0.02em] text-[color:var(--text-main)]`}>{item[1]}</p>
+                  <p className="mt-1 text-sm leading-6 text-[color:var(--text-soft)]">{item[2]}</p>
+                </Card>
+              )
+            })}
+          </section>
+
+          {/* SERVIÇOS */}
+          <section className="grid w-full max-w-[980px] gap-5" id="services">
+            <div className="reveal text-center lg:text-left">
+              <SectionLabel>{text.solutions.eyebrow}</SectionLabel>
+              <h2 className={`${headingFont} mt-2 text-[clamp(1.8rem,3.3vw,2.4rem)] font-semibold tracking-[-0.03em] text-[color:var(--text-main)]`}>
+                {text.solutions.title}
+              </h2>
+              <p className="mt-3 max-w-[720px] text-[0.98rem] leading-7 text-[color:var(--text-soft)] max-lg:mx-auto">{text.solutions.subtitle}</p>
+            </div>
+
+            {[
+              { group: text.development, icons: [Code2, AppWindow, Bot], tone: 'violet' as const },
+              { group: text.support, icons: [MonitorCog, ServerCog, ShieldCheck], tone: 'cyan' as const },
+            ].map(({ group, icons, tone }) => (
+              <GlassPanel className="reveal border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-5 sm:p-6" key={tone}>
+                <Tag
+                  className={
+                    tone === 'violet'
+                      ? 'border-[rgba(139,102,255,0.3)] bg-[rgba(139,102,255,0.1)] text-[color:var(--text-main)]'
+                      : 'border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]'
+                  }
+                >
+                  {group.eyebrow}
+                </Tag>
+                <h3 className={`${headingFont} mb-4 mt-3 text-[1.35rem] font-semibold tracking-[-0.02em] text-[color:var(--text-main)]`}>{group.title}</h3>
+                <div className="grid gap-3 md:grid-cols-3">
+                  {icons.map((Icon, index) => (
+                    <Card className="spotlight reveal h-full p-4 transition-transform duration-300 hover:-translate-y-1" key={index} style={{ '--d': `${index * 90}ms` } as CSSProperties} variant="subtle">
+                      <span
+                        className={[
+                          'inline-flex h-9 w-9 items-center justify-center rounded-[8px] border',
+                          tone === 'violet'
+                            ? 'border-[rgba(139,102,255,0.3)] bg-[rgba(139,102,255,0.09)] text-[color:var(--text-main)]'
+                            : 'border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]',
+                        ].join(' ')}
+                      >
+                        <Icon aria-hidden="true" size={17} />
+                      </span>
+                      <h4 className="mt-3 text-[1rem] font-semibold text-[color:var(--text-main)]">{group.cards[index].title}</h4>
+                      <p className="mt-1.5 text-[0.88rem] leading-6 text-[color:var(--text-soft)]">{group.cards[index].description}</p>
+                      <ul className="mt-3 flex flex-wrap gap-1.5">
+                        {group.cards[index].bullets.map((bullet) => (
+                          <li key={bullet}><Tag className={chipClass}>{bullet}</Tag></li>
+                        ))}
+                      </ul>
+                    </Card>
+                  ))}
+                </div>
+              </GlassPanel>
             ))}
           </section>
 
-          <section className="grid w-full max-w-[980px] gap-5" id="services">
-            <div className="text-center lg:text-left">
-              <SectionLabel>{language === 'pt' ? 'o que fazemos' : 'what we do'}</SectionLabel>
-              <h2 className="mt-2 font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[clamp(1.8rem,3.3vw,2.4rem)] font-semibold tracking-[-0.03em] text-[color:var(--text-main)]">
-                {text.solutions.title}
-              </h2>
-              <p className="mt-3 text-[0.98rem] leading-7 text-[color:var(--text-soft)]">{text.solutions.subtitle}</p>
-            </div>
-
-            <GlassPanel className="border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Tag className="border-[rgba(139,102,255,0.28)] bg-[rgba(139,102,255,0.08)] text-[color:var(--text-main)]">{text.development.eyebrow}</Tag>
-              </div>
-              <h3 className="mb-4 font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[1.35rem] font-semibold tracking-[-0.02em] text-[color:var(--text-main)]">
-                {text.development.title}
-              </h3>
-              <div className="grid gap-3 md:grid-cols-3">
-                {[Code2, AppWindow, Bot].map((Icon, index) => (
-                  <Card className="h-full p-4" key={text.development.cards[index].title} variant="subtle">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[rgba(139,102,255,0.3)] bg-[rgba(139,102,255,0.09)] text-[color:var(--text-main)]">
-                      <Icon size={17} />
-                    </span>
-                    <h4 className="mt-3 text-[1rem] font-semibold text-[color:var(--text-main)]">{text.development.cards[index].title}</h4>
-                    <p className="mt-1.5 text-[0.86rem] leading-6 text-[color:var(--text-soft)]">{text.development.cards[index].description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {text.development.cards[index].bullets.map((bullet) => (
-                        <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[0.65rem]" key={bullet}>{bullet}</Tag>
-                      ))}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </GlassPanel>
-
-            <GlassPanel className="border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Tag className="border-[rgba(111,224,255,0.2)] bg-[rgba(111,224,255,0.06)] text-[color:var(--accent-line)]">{text.support.eyebrow}</Tag>
-              </div>
-              <h3 className="mb-4 font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[1.35rem] font-semibold tracking-[-0.02em] text-[color:var(--text-main)]">
-                {text.support.title}
-              </h3>
-              <div className="grid gap-3 md:grid-cols-3">
-                {[MonitorCog, ShieldCheck, ServerCog].map((Icon, index) => (
-                  <Card className="h-full p-4" key={text.support.cards[index].title} variant="subtle">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]">
-                      <Icon size={17} />
-                    </span>
-                    <h4 className="mt-3 text-[1rem] font-semibold text-[color:var(--text-main)]">{text.support.cards[index].title}</h4>
-                    <p className="mt-1.5 text-[0.86rem] leading-6 text-[color:var(--text-soft)]">{text.support.cards[index].description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {text.support.cards[index].bullets.map((bullet) => (
-                        <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[0.65rem]" key={bullet}>{bullet}</Tag>
-                      ))}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </GlassPanel>
-          </section>
-
+          {/* SUPORTE */}
           <section className="grid w-full max-w-[980px] gap-5" id="support-ti">
-            <div className="text-center lg:text-left">
+            <div className="reveal text-center lg:text-left">
               <SectionLabel>{text.supportSection.eyebrow}</SectionLabel>
-              <h2 className="mt-2 font-[Space_Grotesk,Trebuchet_MS,sans-serif] text-[clamp(1.8rem,3.3vw,2.4rem)] font-semibold tracking-[-0.03em] text-[color:var(--text-main)]">
+              <h2 className={`${headingFont} mt-2 text-[clamp(1.8rem,3.3vw,2.4rem)] font-semibold tracking-[-0.03em] text-[color:var(--text-main)]`}>
                 {text.supportSection.title}
               </h2>
-              <p className="mt-3 text-[0.98rem] leading-7 text-[color:var(--text-soft)]">{text.supportSection.subtitle}</p>
+              <p className="mt-3 max-w-[720px] text-[0.98rem] leading-7 text-[color:var(--text-soft)] max-lg:mx-auto">{text.supportSection.subtitle}</p>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <Card className="h-full p-5" variant="elevated">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]">
-                  <Headset size={18} />
-                </span>
-                <h3 className="mt-4 text-[1.15rem] font-semibold text-[color:var(--text-main)]">{text.supportSection.remote.title}</h3>
-                <p className="mt-2 text-[0.9rem] leading-6 text-[color:var(--text-soft)]">{text.supportSection.remote.description}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <Tag className="border-[rgba(121,242,192,0.25)] bg-[rgba(121,242,192,0.08)] text-[#79f2c0] text-[0.65rem]">{text.supportSection.remote.sla}</Tag>
-                  <Tag className="border-[rgba(111,224,255,0.2)] bg-[rgba(111,224,255,0.06)] text-[color:var(--accent-line)] text-[0.65rem]">{text.supportSection.remote.window}</Tag>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {text.supportSection.remote.bullets.map((bullet) => (
-                    <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[0.65rem]" key={bullet}>{bullet}</Tag>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="h-full p-5" variant="elevated">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[rgba(139,102,255,0.28)] bg-[rgba(139,102,255,0.09)] text-[color:var(--text-main)]">
-                  <Building2 size={18} />
-                </span>
-                <h3 className="mt-4 text-[1.15rem] font-semibold text-[color:var(--text-main)]">{text.supportSection.onsite.title}</h3>
-                <p className="mt-2 text-[0.9rem] leading-6 text-[color:var(--text-soft)]">{text.supportSection.onsite.description}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <Tag className="border-[rgba(121,242,192,0.25)] bg-[rgba(121,242,192,0.08)] text-[#79f2c0] text-[0.65rem]">{text.supportSection.onsite.sla}</Tag>
-                  <Tag className="border-[rgba(139,102,255,0.22)] bg-[rgba(139,102,255,0.08)] text-[color:var(--text-main)] text-[0.65rem]">{text.supportSection.onsite.window}</Tag>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {text.supportSection.onsite.bullets.map((bullet) => (
-                    <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[0.65rem]" key={bullet}>{bullet}</Tag>
-                  ))}
-                </div>
-              </Card>
+              {[
+                { item: text.supportSection.remote, Icon: Headset, tone: 'cyan' },
+                { item: text.supportSection.onsite, Icon: Building2, tone: 'violet' },
+              ].map(({ item, Icon, tone }, index) => (
+                <Card className="spotlight reveal h-full p-5 sm:p-6" key={tone} style={{ '--d': `${index * 110}ms` } as CSSProperties} variant="elevated">
+                  <span
+                    className={[
+                      'inline-flex h-10 w-10 items-center justify-center rounded-[10px] border',
+                      tone === 'cyan'
+                        ? 'border-[rgba(111,224,255,0.25)] bg-[rgba(111,224,255,0.08)] text-[color:var(--accent-line)]'
+                        : 'border-[rgba(139,102,255,0.28)] bg-[rgba(139,102,255,0.09)] text-[color:var(--text-main)]',
+                    ].join(' ')}
+                  >
+                    <Icon aria-hidden="true" size={18} />
+                  </span>
+                  <h3 className="mt-4 text-[1.15rem] font-semibold text-[color:var(--text-main)]">{item.title}</h3>
+                  <p className="mt-2 text-[0.92rem] leading-6 text-[color:var(--text-soft)]">{item.description}</p>
+                  <dl className="mt-4 grid gap-2 text-[0.85rem]">
+                    <div className="flex items-center gap-2 text-[color:var(--text-main)]">
+                      <Clock3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[color:var(--status-success)]" />
+                      <dt className="sr-only">SLA</dt>
+                      <dd className="font-medium">{item.sla}</dd>
+                    </div>
+                    <div className="flex items-center gap-2 text-[color:var(--text-soft)]">
+                      <Headset aria-hidden="true" className="h-4 w-4 shrink-0 text-[color:var(--accent-line)]" />
+                      <dt className="sr-only">{language === 'pt' ? 'Horário' : 'Hours'}</dt>
+                      <dd>{item.window}</dd>
+                    </div>
+                  </dl>
+                  <ul className="mt-4 flex flex-wrap gap-1.5">
+                    {item.bullets.map((bullet) => (
+                      <li key={bullet}><Tag className={chipClass}>{bullet}</Tag></li>
+                    ))}
+                  </ul>
+                </Card>
+              ))}
             </div>
 
-            <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
-              <Button onClick={() => navigateToHash('#contact')}>{text.supportSection.ctaPrimary}</Button>
-              <Button onClick={() => navigateToHash('#contact')} variant="secondary">{text.supportSection.ctaSecondary}</Button>
+            <div className="reveal flex flex-wrap justify-center gap-3 lg:justify-start">
+              <Button className="btn-shine" onClick={() => goToContact(text.supportSection.ctaPrimary)}>{text.supportSection.ctaPrimary}</Button>
+              <Button className="btn-shine" onClick={() => goToContact(text.supportSection.ctaSecondary)} variant="secondary">{text.supportSection.ctaSecondary}</Button>
             </div>
           </section>
 
-          <section className="grid w-full max-w-[980px] gap-4 lg:grid-cols-[1.05fr_0.95fr]" id="method">
-            <GlassPanel className="border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6">
-              <SectionLabel>{language === 'pt' ? 'como atuamos' : 'how we operate'}</SectionLabel>
-              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--text-main)]">{text.methodTitle}</h2>
-              <div className="mt-5 grid gap-3">
-                {text.methodSteps.map((step) => (
-                  <Card className="p-3" key={step[0]} variant="subtle">
-                    <p className="font-medium text-[color:var(--text-main)]">{step[0]}</p>
-                    <p className="mt-1 text-sm text-[color:var(--text-soft)]">{step[1]}</p>
-                  </Card>
-                ))}
-              </div>
-            </GlassPanel>
+          {/* MÉTODO + CONTATO */}
+          <div className="grid w-full max-w-[980px] items-start gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+            <section className="reveal" id="method">
+              <GlassPanel className="h-full border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6">
+                <SectionLabel>{text.method.eyebrow}</SectionLabel>
+                <h2 className={`${headingFont} mt-2 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--text-main)]`}>{text.method.title}</h2>
+                <ol className="mt-5 grid gap-3">
+                  {text.method.steps.map((step, index) => (
+                    <li className="reveal" key={index} style={{ '--d': `${index * 110}ms` } as CSSProperties}>
+                      <Card className="spotlight flex gap-3 p-4" variant="subtle">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--accent-start),var(--accent-end))] text-sm font-semibold text-white">
+                          {index + 1}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-[color:var(--text-main)]">{step[0]}</p>
+                          <p className="mt-1 text-sm leading-6 text-[color:var(--text-soft)]">{step[1]}</p>
+                        </div>
+                      </Card>
+                    </li>
+                  ))}
+                </ol>
+              </GlassPanel>
+            </section>
 
-            <GlassPanel className="border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6" id="contact">
-              <SectionLabel>{language === 'pt' ? 'contato rapido' : 'quick contact'}</SectionLabel>
-              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--text-main)]">{text.contact.title}</h2>
-              <form className="mt-5 grid gap-4" onSubmit={handleContactSubmit}>
-                <input name="_subject" type="hidden" value="[DevTech] Novo contato do landing" />
-                <input name="_captcha" type="hidden" value="false" />
-                <input name="_template" type="hidden" value="table" />
+            <section className="reveal glow-border rounded-[var(--radius-panel,24px)]" id="contact">
+              <GlassPanel className="border border-[color:var(--card-border)] bg-[color:var(--surface-panel-1)] p-6">
+                <SectionLabel>{text.contact.eyebrow}</SectionLabel>
+                <h2 className={`${headingFont} mt-2 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--text-main)]`}>{text.contact.title}</h2>
+                <p className="mt-2 text-sm leading-6 text-[color:var(--text-soft)]">{text.contact.intro}</p>
+                <form aria-describedby="contact-status" className="mt-5 grid gap-4" onSubmit={handleContactSubmit}>
+                  <input name="_subject" type="hidden" value={text.contact.emailSubject} />
+                  <input name="_captcha" type="hidden" value="false" />
+                  <input name="_template" type="hidden" value="table" />
 
-                <Input label={text.contact.name} name="name" placeholder={text.contact.namePlaceholder} required />
-                <Input label={text.contact.email} name="email" placeholder={text.contact.emailPlaceholder} required type="email" />
-                <Input
-                  label={text.contact.phone}
-                  name="phone"
-                  onInput={(event) => {
-                    const input = event.currentTarget
-                    input.value = formatPhoneMask(input.value)
-                  }}
-                  pattern="\(\d{2}\)\s\d{4,5}-\d{4}"
-                  placeholder={text.contact.phonePlaceholder}
-                  required
-                  type="tel"
-                />
-                <Input label={text.contact.subject} name="subject" placeholder={text.contact.subjectPlaceholder} required />
-                <Textarea label={text.contact.message} name="message" placeholder={text.contact.messagePlaceholder} required rows={4} />
+                  <div className="grid items-start gap-4 sm:grid-cols-2">
+                    <Input autoComplete="name" label={text.contact.name} maxLength={120} name="name" placeholder={text.contact.namePlaceholder} required />
+                    <Input autoComplete="email" label={text.contact.email} maxLength={160} name="email" placeholder={text.contact.emailPlaceholder} required type="email" />
+                  </div>
+                  <div className="grid items-start gap-4 sm:grid-cols-2">
+                    <Input
+                      autoComplete="tel-national"
+                      hint={text.contact.phoneHint}
+                      inputMode="tel"
+                      label={text.contact.phone}
+                      name="phone"
+                      onInput={(event) => {
+                        const input = event.currentTarget
+                        input.value = formatPhoneMask(input.value)
+                      }}
+                      pattern="\(\d{2}\)\s\d{4,5}-\d{4}"
+                      placeholder={text.contact.phonePlaceholder}
+                      required
+                      title={text.contact.phoneHint}
+                      type="tel"
+                    />
+                    <Input label={text.contact.subject} maxLength={160} name="subject" placeholder={text.contact.subjectPlaceholder} required />
+                  </div>
+                  <Textarea label={text.contact.message} maxLength={3000} name="message" placeholder={text.contact.messagePlaceholder} required rows={4} />
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button disabled={isSubmittingContact} type="submit">{isSubmittingContact ? text.contact.submitting : text.contact.send}</Button>
-                  <Button onClick={() => navigateToHash('#contact')} type="button" variant="secondary">{text.contact.schedule}</Button>
-                </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button aria-busy={isSubmittingContact} className="btn-shine" disabled={isSubmittingContact} type="submit">
+                      {isSubmittingContact ? (
+                        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="spinner" /> {text.contact.submitting}</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">{text.contact.send} <ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
+                      )}
+                    </Button>
+                  </div>
 
-                <p
-                  className={[
-                    'text-sm',
-                    contactStatus.type === 'success'
-                      ? 'text-emerald-300'
-                      : contactStatus.type === 'error'
-                        ? 'text-rose-300'
-                        : 'text-[color:var(--text-muted)]',
-                  ].join(' ')}
-                >
-                  {contactStatus.message}
-                </p>
-              </form>
-            </GlassPanel>
-          </section>
+                  <p
+                    aria-live="polite"
+                    className={[
+                      'flex min-h-[1.5rem] items-start gap-2 text-sm leading-6',
+                      contactStatus.type === 'success' ? 'form-status--success' : contactStatus.type === 'error' ? 'form-status--error' : 'text-[color:var(--text-muted)]',
+                    ].join(' ')}
+                    id="contact-status"
+                    role="status"
+                  >
+                    {contactStatus.type === 'success' ? <CheckCircle2 aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /> : null}
+                    {contactStatus.type === 'error' ? <AlertCircle aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /> : null}
+                    <span>{contactStatus.type === 'sending' ? '' : contactStatus.message}</span>
+                  </p>
+                </form>
+              </GlassPanel>
+            </section>
+          </div>
 
           <footer className="flex w-full max-w-[980px] flex-wrap items-center justify-between gap-3 border-t border-[color:var(--card-border)] pt-6 text-sm text-[color:var(--text-muted)]">
-            <span>DevTech - Tech Support & Software Solutions</span>
-            <div className="flex items-center gap-2">
-              <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]"><ShieldCheck size={13} /> {text.badges[0]}</Tag>
-              <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]"><Cpu size={13} /> {text.badges[1]}</Tag>
-              <Tag className="border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]"><Sparkles size={13} /> {text.badges[2]}</Tag>
-            </div>
+            <span>{text.footer}</span>
+            <ul className="flex flex-wrap items-center gap-2">
+              {[ShieldCheck, Cpu, Sparkles].map((Icon, index) => (
+                <li key={index}><Tag className="border-[color:var(--card-border)] bg-[rgba(127,140,170,0.06)]"><Icon aria-hidden="true" size={13} /> {text.badges[index]}</Tag></li>
+              ))}
+            </ul>
           </footer>
         </div>
       </div>

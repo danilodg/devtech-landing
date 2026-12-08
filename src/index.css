@@ -4,6 +4,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
   }
 
   body {
@@ -15,5 +16,259 @@
 
   #root {
     min-height: 100svh;
+  }
+
+  :root {
+    --status-success: #6ee7b7;
+    --status-error: #fda4af;
+    --spotlight-color: rgba(111, 224, 255, 0.2);
+  }
+
+  :root[data-theme='light'] {
+    --status-success: #047857;
+    --status-error: #be123c;
+    --spotlight-color: rgba(37, 99, 235, 0.12);
+  }
+}
+
+/* ---------- Hero: palavras subindo com blur ---------- */
+.hero-word {
+  display: inline-block;
+  animation: word-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+}
+
+@keyframes word-rise {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(0.45em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Entrada escalonada do hero ---------- */
+.hero-enter {
+  animation: fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Revelação ao rolar ----------
+   So esconde quando o JS confirmou que o IntersectionObserver existe
+   (classe .reveal-ready no <html>). Sem JS, tudo fica visivel. */
+.reveal-ready .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+.reveal-ready .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Spotlight que segue o cursor ---------- */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight-color), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Borda girando (conic-gradient) ---------- */
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.glow-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--angle), transparent 0deg, #22d6ff 70deg, #4a86ff 130deg, #d45cff 190deg, transparent 260deg);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: spin-angle 5s linear infinite;
+}
+
+.glow-cta {
+  display: inline-flex;
+  border-radius: 14px;
+}
+
+.glow-cta::before {
+  inset: -2px;
+  padding: 2px;
+  border-radius: 16px;
+}
+
+@keyframes spin-angle {
+  to {
+    --angle: 360deg;
+  }
+}
+
+/* ---------- Brilhos flutuando / respirando ---------- */
+.float-glow {
+  animation: breathe 9s ease-in-out infinite;
+}
+
+.float-glow--slow {
+  animation-duration: 13s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(14px, -18px, 0) scale(1.12);
+  }
+}
+
+.logo-float {
+  animation: logo-float 7s ease-in-out infinite;
+}
+
+@keyframes logo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- Brilho passando no botão ---------- */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+.btn-shine:hover::after,
+.btn-shine:focus-visible::after {
+  transform: translateX(120%);
+  transition: transform 0.8s ease;
+}
+
+/* ---------- Status do formulário ---------- */
+.form-status--success {
+  color: var(--status-success);
+}
+
+.form-status--error {
+  color: var(--status-error);
+}
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Movimento reduzido: tudo parado e visivel ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-word,
+  .hero-enter,
+  .float-glow,
+  .logo-float,
+  .glow-border::before {
+    animation: none !important;
+  }
+
+  .hero-word,
+  .hero-enter {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .reveal-ready .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .btn-shine::after,
+  .spotlight::before {
+    display: none;
+  }
+
+  .spinner {
+    animation-duration: 2s;
   }
 }
