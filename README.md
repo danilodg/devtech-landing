@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/devtech-mark.svg" alt="DevTech mark" width="96" height="96" />
+</p>
+
 # DevTech Landing
 
 Landing page for **DevTech**, a software development and IT support business. It presents the services, the support model (remote and on-site) and a contact form that sends leads to Supabase.

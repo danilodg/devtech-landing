@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 
 import { Monitor, MoonStar, SunMedium } from 'lucide-react'
 
+import { DevTechMark, DevTechWordmark } from './DevTechMark'
+
 type Theme = 'dark' | 'light'
 type ThemeMode = Theme | 'system'
 type Language = 'en' | 'pt'
@@ -42,8 +44,8 @@ function getNextThemeMode(themeMode: ThemeMode): ThemeMode {
 
 function BrandMark({ sizeClass }: { sizeClass: string }) {
   return (
-    <span className={[sizeClass, 'inline-flex items-center justify-center overflow-hidden rounded-[12px]'].join(' ')}>
-      <img alt="" aria-hidden="true" className="h-[145%] w-[145%] object-contain" src={`${import.meta.env.BASE_URL}logo.png`} />
+    <span className={[sizeClass, 'inline-flex items-center justify-center rounded-[12px] border border-[color:var(--card-border)] bg-[rgba(111,224,255,0.06)] shadow-[0_0_18px_rgba(104,126,255,0.18)]'].join(' ')}>
+      <DevTechMark className="h-[70%] w-[70%]" />
     </span>
   )
 }
@@ -198,7 +200,7 @@ export function SiteHeader({
               <BrandMark sizeClass="h-[3.15rem] w-[3.15rem]" />
             </span>
             <span className={['min-w-max whitespace-nowrap pr-6 transition-opacity duration-200', expandedItem === 'brand' ? 'opacity-100' : 'opacity-0'].join(' ')}>
-              <strong className="block whitespace-nowrap text-[0.95rem] font-semibold">{brandName}</strong>
+              <strong className="block whitespace-nowrap text-[1rem]"><DevTechWordmark /></strong>
               <span className="block text-[0.72rem] uppercase tracking-[0.14em] text-[color:var(--text-muted)]">{brandRole}</span>
             </span>
           </a>
@@ -247,7 +249,7 @@ export function SiteHeader({
           <a className="inline-flex min-w-0 flex-1 items-center gap-2.5 text-[color:var(--text-main)]" href="#home" onClick={() => onNavigate('#home')}>
             <BrandMark sizeClass="h-10 w-10 shrink-0" />
             <span className="min-w-0 pr-1 leading-tight">
-              <strong className="block text-sm font-semibold">{brandName}</strong>
+              <strong className="block text-[0.98rem]"><DevTechWordmark /></strong>
               <span className="block truncate text-[0.62rem] uppercase tracking-[0.14em] text-[color:var(--text-muted)]">{brandRole}</span>
             </span>
           </a>

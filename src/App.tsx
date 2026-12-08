@@ -4,6 +4,7 @@ import { AlertCircle, AppWindow, ArrowRight, Bot, Building2, CheckCircle2, Clock
 import { Button, Card, GlassPanel, Input, SectionLabel, SiteBackground, Tag, Textarea } from 'auralith-ui'
 
 import { SiteHeader } from './components/SiteHeader'
+import { DevTechMark, DevTechWordmark } from './components/DevTechMark'
 import { MailIcon, WhatsAppIcon } from './components/icons'
 import { buildWhatsAppUrl, publicEmail, whatsappDisplay } from './contact'
 import { enableSpotlight, observeReveals } from './motion'
@@ -48,7 +49,7 @@ const dictionary = {
         'A DevTech cuida dos computadores, da rede e dos sistemas da sua empresa e desenvolve as ferramentas que faltam no seu dia a dia. Um só parceiro para resolver o problema de hoje e organizar o crescimento de amanhã.',
       ctaPrimary: 'Solicitar diagnóstico',
       ctaWhatsapp: 'Falar no WhatsApp',
-      logoAlt: 'Logotipo da DevTech',
+      logoAlt: 'Marca da DevTech: escudo de colchetes com prompt',
     },
     highlights: [
       ['resposta rápida', 'Até 30 min', 'Para chamados urgentes de suporte remoto, em horário comercial.'],
@@ -178,7 +179,7 @@ const dictionary = {
         'DevTech takes care of your computers, network and systems, and builds the tools your daily operation is missing. One partner to fix today’s problem and organize tomorrow’s growth.',
       ctaPrimary: 'Request an assessment',
       ctaWhatsapp: 'Chat on WhatsApp',
-      logoAlt: 'DevTech logo',
+      logoAlt: 'DevTech mark: bracket shield with a prompt',
     },
     highlights: [
       ['fast response', 'Up to 30 min', 'For urgent remote support tickets during business hours.'],
@@ -552,22 +553,10 @@ function App() {
 
             <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div className="hero-enter" style={{ '--d': '80ms' } as CSSProperties}>
-                <Card className="spotlight mx-auto flex w-full max-w-[280px] items-center justify-center border-[rgba(111,224,255,0.22)] bg-[#070d22] p-5 pb-12 sm:max-w-[420px] sm:p-6 sm:pb-14" variant="elevated">
-                  <div className="relative flex w-full max-w-[340px] items-center justify-center">
-                    <img
-                      alt={text.hero.logoAlt}
-                      className="logo-float h-auto w-full object-contain drop-shadow-[0_0_24px_rgba(111,224,255,0.3)]"
-                      fetchPriority="high"
-                      height={592}
-                      src={`${import.meta.env.BASE_URL}logo.png`}
-                      width={664}
-                    />
-                    <div className="absolute bottom-[-38px] left-1/2 w-max -translate-x-1/2">
-                      <p className={`${headingFont} text-center text-[2.4rem] font-bold tracking-[-0.04em] text-white`}>
-                        Dev<span className="bg-[linear-gradient(90deg,#22d6ff_0%,#4a86ff_45%,#d45cff_100%)] bg-clip-text text-transparent">Tech</span>
-                      </p>
-                    </div>
-                  </div>
+                <Card className="spotlight relative mx-auto flex aspect-square w-full max-w-[260px] flex-col items-center justify-center gap-4 overflow-hidden border-[color:var(--card-border)] bg-[rgba(127,140,170,0.05)] p-6 backdrop-blur-sm sm:max-w-[380px] sm:gap-5" variant="elevated">
+                  <div aria-hidden="true" className="float-glow pointer-events-none absolute left-1/2 top-[42%] h-[62%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(104,126,255,0.32),rgba(111,224,255,0.12)_45%,transparent_70%)] blur-2xl" />
+                  <DevTechMark className="logo-float relative h-auto w-[46%] drop-shadow-[0_0_22px_rgba(104,126,255,0.45)]" strokeWidth={4.2} title={text.hero.logoAlt} />
+                  <p className="relative text-center text-[2rem] leading-none text-[color:var(--text-main)] sm:text-[2.5rem]"><DevTechWordmark /></p>
                 </Card>
               </div>
 
