@@ -7,7 +7,7 @@ type DevTechMarkProps = {
 }
 
 /** Marca da DevTech: escudo de colchetes com o prompt ">_" (mesmo desenho de public/devtech-mark.svg). */
-export function DevTechMark({ className = 'h-8 w-8', title, strokeWidth = 5 }: DevTechMarkProps) {
+export function DevTechMark({ className = 'h-8 w-8', title, strokeWidth = 6 }: DevTechMarkProps) {
   const gradientId = `devtech-mark-${useId().replace(/:/g, '')}`
   const stroke = `url(#${gradientId})`
 
@@ -29,9 +29,9 @@ export function DevTechMark({ className = 'h-8 w-8', title, strokeWidth = 5 }: D
         </linearGradient>
       </defs>
       <g stroke={stroke} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth}>
-        <path d="M27 8.5 L11 14.5 V30 C11 42 18.5 50.5 27 55.5" />
-        <path d="M37 8.5 L53 14.5 V30 C53 42 45.5 50.5 37 55.5" />
-        <path d="M23 25 L30 31.5 L23 38 M33 38 H41" />
+        <path d="M26 8.5 L11 14.5 V30 C11 42 18 50 26 55.5" />
+        <path d="M38 8.5 L53 14.5 V30 C53 42 46 50 38 55.5" />
+        <path d="M22.5 24.5 L30 31.5 L22.5 38.5 M33.5 38.5 H42" />
       </g>
     </svg>
   )

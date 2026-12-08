@@ -555,7 +555,7 @@ function App() {
               <div className="hero-enter" style={{ '--d': '80ms' } as CSSProperties}>
                 <Card className="spotlight relative mx-auto flex aspect-square w-full max-w-[260px] flex-col items-center justify-center gap-4 overflow-hidden border-[color:var(--card-border)] bg-[rgba(127,140,170,0.05)] p-6 backdrop-blur-sm sm:max-w-[380px] sm:gap-5" variant="elevated">
                   <div aria-hidden="true" className="float-glow pointer-events-none absolute left-1/2 top-[42%] h-[62%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(104,126,255,0.32),rgba(111,224,255,0.12)_45%,transparent_70%)] blur-2xl" />
-                  <DevTechMark className="logo-float relative h-auto w-[46%] drop-shadow-[0_0_22px_rgba(104,126,255,0.45)]" strokeWidth={4.2} title={text.hero.logoAlt} />
+                  <DevTechMark className="logo-float relative h-auto w-[46%] drop-shadow-[0_0_22px_rgba(104,126,255,0.45)]" title={text.hero.logoAlt} />
                   <p className="relative text-center text-[2rem] leading-none text-[color:var(--text-main)] sm:text-[2.5rem]"><DevTechWordmark /></p>
                 </Card>
               </div>
